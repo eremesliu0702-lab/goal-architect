@@ -1,191 +1,40 @@
 ---
 name: goal-architect
-description: Refine fuzzy intentions, project ideas, and incomplete task requests into a complete, longer-running, agent-ready objective with a clear user outcome, evidence plan, scope guardrails, reasonable extensions, excluded work, risk triggers, and a readable copy-ready Codex `/goal` block. Use when the user asks to polish a goal, improve task instructions, turn a plan into an executable agent objective, write a Goal 指令, define acceptance criteria, diagnose an overly vague request, or prepare Codex/Claude Code/OpenClaw work that should run autonomously for a substantial task.
+description: Refine vague goals, surface missing requirements and define evidence of success for complex work. Use when asked to 完善目标、查漏补缺、设计验收、规划过夜任务、按时长倒推 or draft /goal or /persistent instructions. Also usable internally when a delegated task has material scope or budget tradeoffs. Skip routine work with clear acceptance criteria.
 ---
 
 # Goal Architect
 
-Improve the goal before the work begins. The skill turns a human's rough intent into an execution charter that lets an agent do a more complete one-pass job without widening into risky or unrelated work. It also adds a practical runtime estimate when time matters.
+先判断做什么值得、怎样证明做对。把具体步骤、工具选择和持续运行留给执行环境。遵循用户语言，默认中文。
 
-## Core Idea
+## 先决定交付什么
 
-Use a three-layer refinement path:
+- **要目标、评审或方案**：仅设计或评审，不启动任务、不改项目、不切换模式。用户点名本技能但没说要执行时，默认只规划。
+- **已要求直接完成或规划后执行**：仅在内部补齐关键判断，然后在原授权内做事。除非用户要求，不重复输出可复制指令，不为确认计划停下来。最终给成果，不用目标书代替交付。
+- **简单且清楚**：沿用用户原意；不带入长任务模板、评分或多余文件。不要因技能自动触发而改变用户请求类型。
 
-1. **Intent Map**: identify who benefits, what result matters, and what the user may have implied but not said.
-2. **Evidence Plan**: define observable proof, not taste words or confidence phrases.
-3. **Execution Envelope**: set reasonable extensions, allowed actions, excluded work, retry rules, completion criteria, and handoff triggers.
+## 找出真正影响结果的缺口
 
-Only after those three layers are clear, produce the `/goal` block.
+1. 用一句话说清谁在什么场景下，拿到什么或能做什么决定。找一个「表面完成但用户仍用不了」的反例，从反例反推必要条件。若用户指定方案，保留它；更优但不同的方向只能作为建议。
+2. 在允许范围内先查项目约定、已有成果、历史决定和可用的专业 Skill。只取直接影响本次结果的标准，必要时读对应规范。若缺失，采用可观察的最低检查并说明局限，不假称已参考或验证。参考 [领域验收与常见遗漏](references/goal-archetypes.md) 按需选用。
+3. 分开明确要求、必要推断和可选建议。低风险、可逆的缺口用保守假设，说明影响；两种解释将改变受众、交付物、成本或权限时，优先给推荐选项和取舍，只问阻塞决策。已有信息不再问；无人值守则保留可逆成果，将未决动作留给用户。
+4. **必须交付**是用户要的结果；**必要保障**是防止假完成所需的验证、兼容与恢复条件，同样不可省；**可选改进**必须有具体缺口、预期收益和验证办法。只做同一目标内且有余量的改进，不把推测写成需求，不递归扩展。预算不足先减可选项，仍不足则提出缩小交付的选项，不擅自改成功标准。
 
-## Behavior Rules
+## 定义可验证的终点
 
-- Keep Codex output as `/goal` by default. If the user targets Claude Code, OpenClaw, OpenCode, or a generic agent surface that may not support `/goal`, output a "通用 Agent 执行版" with the same labels instead of relying on the slash command.
-- Use Chinese by default for Chinese users.
-- Do not run the generated goal unless the user explicitly asks.
-- Make conservative assumptions for low-risk gaps and state them.
-- Prefer a complete bounded target over a thin MVP: when the user is vague, design a goal that can occupy one substantial agent run and usually includes context discovery, implementation or production, quality checks, documentation, and a handoff summary.
-- Reasonably extend the user's request when it improves the likely result, but keep those extensions inside the stated outcome and mark larger product or external actions as non-goals.
-- When the user wants a long run, overnight run, "尽量跑久一点", gives a desired duration, or asks how long an agent task may take, estimate the natural runtime before writing the goal. Do not name the task as "short", "standard", "deep", or "overnight" in user-facing output.
-- If the user gives a target duration or time window, plan backward from that window: preserve the core result, then add a useful extension pool, verification depth, documentation, packaging, examples, and a hard stop rule. Make clear what belongs to the required goal and what only runs if time remains.
-- Use a time budget only for useful work: discovery, implementation, verification, iteration, examples, documentation, packaging, regression checks, and handoff. Never pad time with unrelated exploration.
-- If the request is naturally short, say it may finish early and propose valuable extensions, a follow-up automation/checkpoint, or a wider but still relevant scope instead of pretending it can fill the night.
-- Ask a question only when the answer changes budget, account access, ownership, public release, production systems, legal/medical/financial exposure, destructive changes, or product direction.
-- Convert vague words into proof:
-  - "高级/专业/好看" -> screenshots, spacing, hierarchy, readability, responsiveness, no overlap
-  - "稳定/可用" -> repeatable workflow, logs, tests, sample data, failure behavior
-  - "完善" -> named missing pieces, acceptance checklist, out-of-scope list
-- Put the user's desired result first. Put scoring, boundaries, non-goals, and risks after the result summary.
-- Do not put the full executable version in a fenced code block by default; long code-style boxes often do not wrap well. Use normal Markdown lines under a "可复制执行版" heading. Use a code block only if the user explicitly asks.
+- 为每个核心要求配对「如何检查 → 通过信号 → 可交给用户的证据」。写明需保留的原有行为。区分样例和真实环境、局部与端到端、推断与已核实事实。规划时写将如何验证，不编造执行结果。
+- 明确可写位置、允许的外部操作、排除项和需要授权的动作。遇到凭证、费用、发布、生产或不可逆变更，核实是否已有具体授权；没有就只停相关部分，继续独立安全工作。不能用模拟结果替代真实验收。
+- 设定结束条件：必要验收通过且无值得继续的授权改进，或预算耗尽，或剩余工作都受阻。后两种不等于成功；逐项标明缺口、证据和下一步。只有新证据或不同假设才值得重试，不硬设统一轮数。
+- 涉及时长、预算、持续执行、等待外部事件或断点交接时，读 [时间与资源取舍](references/runtime-estimation.md)。不主动创建计划任务、切换模型、修改全局配置或启动额外付费服务。
 
-## Refinement Flow
+## 输出给用户
 
-1. Identify the planning posture internally: discovery, decision, delivery, repair, operating system, or high-risk. Do not show this as a task type label unless the user asks.
-2. Rewrite the request as a user-visible or artifact-visible result.
-3. State one default assumption when the input is vague but low-risk.
-4. Estimate natural runtime as a range:
-   - under 15 minutes: answer, small edit, single lookup, tiny fix
-   - 15-60 minutes: bounded research, one-file change, simple document, narrow debug
-   - 1-3 hours: multi-file repair, medium feature, polished document/PDF, market scan, setup plus validation
-   - 3-8 hours: large research synthesis, production-quality artifact, cross-browser/frontend polish, data pipeline, multi-source analysis, full package/release preparation
-   - over 8 hours or cannot be estimated safely: credentials, human review, long external waits, production systems, large migrations, or ambiguous product decisions
-5. If the user gives a desired duration, reverse-plan from that target:
-   - name the minimum core deliverable that must be completed first
-   - compare natural runtime with the desired window
-   - build an extension pool that improves the same outcome without changing the user's intent
-   - order extensions by value: more evidence, more examples, stronger QA, better docs, cleaner packaging, wider source coverage, final risk report
-   - state that the agent should stop and hand off when completion evidence is reached, even if time remains
-6. If the user wants to fill a night, add an expansion plan only when it improves the result: broader source collection, baseline comparison, test matrix, visual QA, multiple examples, documentation, packaging, release notes, and final risk report. Include a stopping rule so completion still wins over time padding.
-7. Add a "complete-pass" plan: likely phases such as discovery, build/write, verify, refine, document, and summarize.
-8. Pick evidence: command output, screenshots, rendered files, exported docs, logs, sample records, API responses, browser checks, or review checklist.
-9. Draw the action perimeter: writable locations, touched systems, accounts, data, services, and forbidden areas.
-10. Add exclusions so the agent does not silently build adjacent features.
-11. Add retry behavior: what evidence to inspect before changing strategy and when repeated failure should stop.
-12. Add handoff triggers for credentials, payment, production, private data, destructive operations, compliance, copyright, or unclear ownership.
-13. Pick the output surface:
-   - Codex: use `/goal` as the executable line
-   - Claude Code/OpenClaw/OpenCode/generic agents: use "目标：" as the executable first line and keep the same fields as normal text
-   - unclear target: default to Codex and mention that the same fields can be copied into other agents
-14. Grade the refined goal. If it cannot reach a solid grade, revise before showing it.
+规划时先说将交付什么、为何补了哪条容易漏掉的要求；给出有依据的预计耗时范围及主要变量，信息不足就指出估算缺口。不显示任务长短分类。若只要求指令，直接给指令。重大未决问题先解决，或明确写成不能越过的条件。
 
-For reusable patterns, read `references/goal-archetypes.md` only when the request is broad, risky, or not clearly coding work. Read `references/runtime-estimation.md` when the user asks about duration, overnight work, long-running goals, or using a time budget well.
+**可复制执行版**用多行普通 Markdown，段间留空，不默认放长代码框。让这段文字离开本会话也能独立使用。按任务裁剪，不重复前文：
 
-## Rubric
+- 首行写可见结果。Codex 目标指令默认用 `/goal`；明确面向已支持持续模式的长任务可用 `/persistent`，两者选一。未确定支持、仅需普通任务说明、Claude Code、OpenClaw 或其他环境用「目标：」。生成文本不等于已启用运行模式。
+- 说明必要保障、验收证据、可操作范围及非目标、何时完成和何时暂停。按需补充时间预算、改进优先级、交接要求。重要约束不能只放在执行版外面。
+- 最后只补必要假设、剩余取舍和风险。不自报百分制分数。可选的 `scripts/audit_goal_rubric.py` 仅检查已保存的结构化草稿，不证明目标合理或任务已完成，不为检查专门落盘。
 
-Score internally with five 0-20 checks:
-
-- **Outcome**: one concrete result is named.
-- **Proof**: completion can be observed.
-- **Perimeter**: write/action boundaries are narrow enough.
-- **Exclusions**: non-goals prevent scope creep.
-- **Handoff**: human-only decisions and risk triggers are explicit.
-
-If the draft is written to a file, run:
-
-```bash
-python3 scripts/audit_goal_rubric.py <goal-file>
-```
-
-## Response Shape
-
-For Chinese users, prefer:
-
-1. **规划结果**: first say what substantial result the agent will aim to deliver.
-2. **执行范围概览**: list the main phases, such as context discovery, production, verification, refinement, documentation, and handoff.
-3. **预计耗时**: state an estimated range and which useful loops may consume extra time. Do not add a duration category name.
-4. **可复制执行版**: write the `/goal` and each label on separate normal Markdown lines, not inside a fenced code block.
-5. **为什么这样规划**: explain the default assumptions briefly.
-6. **可调整项**: offer short choices only when helpful.
-7. **质量评估与风险**: put score, boundaries, non-goals, and risks after the main result.
-
-Example shape:
-
-规划结果：这次目标会让 agent 完成用户真正关心的主要结果，并顺带完成必要的上下文确认、质量检查和交付总结，最终交付可审阅证据。
-
-执行范围概览：
-- 先读取/确认上下文
-- 再完成主体交付
-- 然后验证、修正、补文档
-- 最后输出路径、证据和剩余风险
-
-预计耗时：约 ...；如果目标窗口是 ...，会先完成核心交付，再把剩余时间用于 ...；如果提前达到完成条件，以完成证据为准，不为耗时而扩展无关范围。
-
-可复制执行版（多行普通文本，便于阅读和复制）
-
-/goal ...
-
-验证：...
-
-预计耗时：...
-
-约束：...
-
-边界：...
-
-非目标：...
-
-迭代策略：...
-
-完成条件：...
-
-暂停条件：...
-
-If the target is Claude Code, OpenClaw, OpenCode, or a generic agent, replace the command line with:
-
-通用 Agent 执行版
-
-目标：...
-
-验证：...
-
-预计耗时：...
-
-约束：...
-
-边界：...
-
-非目标：...
-
-迭代策略：...
-
-完成条件：...
-
-暂停条件：...
-
-为什么这样规划：...
-
-可调整项：...
-
-质量评估与风险：...
-
-If the user asks for only the final command, put the executable block first and keep all commentary short. Add a cross-tool mirror only when the target toolchain or user asks for it.
-
-## Pass/Fail Standard
-
-Pass:
-
-- The `/goal` line contains a result, not just an action.
-- Verification names evidence.
-- Boundaries are narrower than "the whole repo/machine".
-- Non-goals are present for any multi-step or creative task.
-- Pause conditions cover auth, payment, production, destructive actions, regulated judgment, copyright, unclear ownership, and external approvals when relevant.
-- The goal is substantial enough for one meaningful autonomous run unless the user explicitly asks for a tiny task.
-- Duration estimate is present when the user asks for long-running, overnight, or time-budgeted work.
-
-Fail and revise:
-
-- The draft contains placeholders such as `[x]`, `<path>`, `TODO`, `TBD`, `待定`, or `待补充`.
-- The goal depends on "looks good", "make sure it works", "随便改", "一直尝试", or similar language.
-- The agent can alter unrelated systems.
-- Success is subjective or unverifiable.
-- Risky external action is allowed without explicit user confirmation.
-- The goal tries to "use up time" through unrelated browsing, speculative refactors, or repetitive retries without new evidence.
-
-## Differentiation
-
-This skill is not only a `/goal` formatter. It should surface the hidden product/operational intent, expand vague requests into a complete but bounded one-pass objective, and put the user-visible result before metadata. It should work for software, documents, research, automations, knowledge bases, content operations, and business analysis.
-
-## Resources
-
-- `references/goal-archetypes.md`: archetypes, evidence options, exclusions, and sample refinements.
-- `references/runtime-estimation.md`: empirical duration bands, overnight expansion patterns, and stop conditions.
-- `scripts/audit_goal_rubric.py`: minimal file-based rubric audit for generated goal drafts.
+示例按需选一个：[过夜系统](examples/ai-news-automation.md) · [调研决策](examples/deep-research.md) · [设计交付](examples/presentation-polish.md) · [故障修复](examples/project-repair.md)。

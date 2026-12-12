@@ -1,85 +1,25 @@
-# Runtime Estimation
+# 时间与资源取舍
 
-Use this reference when a user asks how long an agent task may run, wants an overnight goal, or wants to use a long time window well.
+先看任务的工作量，再看用户给的窗口。持续执行解决的是能否继续推进，不是如何计费，也不是定时器。
 
-## Ground Truth To Remember
+## 区分四种意图
 
-Runtime is an estimate, not a guarantee. Agent wall-clock time changes with model speed, tool latency, network quality, repo size, test duration, browser/PDF rendering, external services, approval pauses, and how many verification loops are useful.
+- “最多 4 小时”：预算上限，留出验证和交付时间。若环境不能可靠计时，说明不能硬性保证，到检查点按可观察的时间决定是否接下一项。
+- “尽量用足 4 小时”：允许深化同一目标，先列有证据价值的候选项，再按实际缺口选。没有改进价值则早交付。
+- “明早 8 点前”：按用户当地日期、时区和剩余窗口倒排；时区不明且影响交付再问。预计超时先指出缺口，不擅自降低标准。
+- “等反馈 / 每天执行”：一次性等待需要信号、允许响应的动作、停止时间；周期性需求另走调度工具，写目标不代表已创建自动化。
 
-Do not claim exact hours. Give a range and explain what drives it.
+## 如何估
 
-Local Codex history on the maintainer machine showed this rough distribution across completed turns:
+1. 找出主导工作量：页数、样本数、模块数、来源可达性、构建或渲染耗时。优先用同类任务的已知数据或用户提供的基线，不为估时自行扫描私人历史会话。
+2. 估核心工作、必要验证与收尾的区间；串行相加，并行只计最长依赖链。把人工审批、网络等待和可选改进分开。不把旧的单轮统计当作持续模式的速度。完全缺乏基准时给条件估算或说明先用小样校准。
+3. 写清可变因素。例如 20 页，每页按 2–4 分钟修订，另留 20–30 分钟渲染复检，估计约 60–110 分钟。这个算例不能直接套给其他文档。
+4. 时间、费用和调用次数分别看。用户不想消耗额度时优先复用已有证据和本地检查；不默认启用多 Agent 或付费调用。看不到 Token 余额时不虚报消耗。无法确认付费上限时暂停该项。
 
-- median around 4 minutes
-- 75th percentile around 11 minutes
-- 90th percentile around 19 minutes
-- 95th percentile around 27 minutes
-- a small number of large tasks reached 1-2 hours
+## 给长任务的执行者
 
-This means ordinary turns often finish quickly. Overnight usage requires deliberately designing a larger, evidence-heavy goal, not merely asking the agent to "keep working".
-
-Public guidance is directionally consistent: Codex supports long-running `/goal` work, but "long-horizon" means the goal has enough meaningful work and feedback loops, not that every prompt automatically runs for hours.
-
-## Time Bands
-
-Use these bands internally when drafting goals. In user-facing output, give only the estimated time range and the reason. Do not label the task as short, standard, deep, or overnight.
-
-- **15 分钟内**: answer, small edit, single lookup, tiny bug fix, one command check.
-- **15-60 分钟**: bounded research, one-file change, simple doc, narrow debug, small script, quick repo inspection.
-- **1-3 小时**: multi-file repair, medium feature, polished document/PDF, market scan, setup plus tests, browser verification.
-- **3-8 小时**: large research synthesis, production-quality artifact, complex data pipeline, cross-browser/frontend polish, package/release prep, multi-source intelligence system, many examples plus validation.
-- **超过 8 小时或无法安全估算**: needs login/2FA, payment, production deployment, irreversible operations, ambiguous product choices, legal/medical/financial judgment, large external waits, or repeated human approvals.
-
-## Overnight Expansion Patterns
-
-If the user wants to use a night well, only expand with useful loops:
-
-- broaden source discovery across named channels and record source quality
-- build a baseline first, then compare alternatives
-- add representative examples and edge cases
-- add validation scripts, smoke tests, browser checks, screenshots, or rendered artifact checks
-- run tests after each meaningful change and inspect logs before retrying
-- produce documentation, usage notes, release notes, and a final handoff summary
-- add a "second-pass polish" phase after first completion evidence
-- create a failure report when blocked instead of silently spinning
-- convert the desired time window into a core goal plus an ordered extension pool
-
-Never expand by:
-
-- browsing unrelated sources
-- refactoring unrelated files
-- retrying the same failing command without new evidence
-- adding features the user did not ask for
-- touching credentials, payments, production data, or destructive operations
-
-## Reverse Planning From Desired Duration
-
-When the user says "希望跑 4 小时", "睡前跑到明早", "尽量用满晚上", or gives a deadline window, draft the goal from the time budget backward:
-
-1. **Core deliverable first**: define the smallest complete result that would satisfy the original request.
-2. **Natural runtime**: estimate how long that core work likely takes without padding.
-3. **Target window**: compare the natural runtime with the user's desired duration.
-4. **Extension pool**: add adjacent work only if it improves the same result. Good extensions include broader discovery, more comparisons, more examples, visual or browser QA, test matrix expansion, edge-case handling, documentation, packaging, release notes, and final risk review.
-5. **Priority order**: tell the agent to complete core delivery first, then run extensions in value order until the target window is mostly used or completion evidence is strong.
-6. **Stop rule**: if all useful core and extension work is complete early, stop and hand off evidence instead of filling time.
-7. **Pause rule**: pause for credentials, payment, production, destructive operations, regulated judgment, public release, unclear ownership, or repeated failures without new evidence.
-
-Useful phrasing:
-
-- "自然耗时约 1-2 小时；如果你希望跑 6 小时，会把剩余时间投入到二轮验证、更多样例、文档和风险复查。"
-- "这个需求本身可能 20-40 分钟完成。可以扩展到 2 小时做更完整的测试和交付说明，但不建议硬拉到一整晚。"
-- "目标窗口 6-8 小时可行，因为有足够的收集、制作、渲染检查、二轮修正和示例扩展空间。"
-- "如果提前完成所有有价值工作，agent 应该交付结果和证据，而不是继续无关探索。"
-
-## Output Pattern
-
-When time matters, add this field to the goal:
-
-预计耗时：约 X-Y。若目标窗口是 N 小时，先完成核心交付，再按优先级把剩余时间用于 A/B/C 等有价值验证与打磨；若提前达到完成条件，应停止并交付证据，不为耗时继续扩展。
-
-In the explanation, use plain language:
-
-- "预计 20-40 分钟，强行拉到一整晚没有意义。"
-- "预计 1-3 小时，主要时间会花在验证、示例和文档上。"
-- "预计 4-6 小时，因为有足够的收集、制作、校验和二轮改进空间。"
-- "暂时无法安全估算完整耗时，关键节点需要人工批准。"
+- 先保住可用成果。核心通过后，只选对原目标有可验证收益、且能在剩余时间内完成和复查的改进。优先修复会改变结论或妨碍使用的问题，再扩大覆盖面，最后处理纯装饰。
+- 每次改进明确「发现的缺口 → 预期变化 → 如何复查」。修改后重查已达标项。连续无进展且无新证据就停该分支；不重复同一失败动作，不为凑时长等待。
+- 可独立推进的部分继续做。遇到必须由人决策的步骤，列出影响及最小所需输入；不要把局部阻塞说成全局失败。
+- 中断代价高时，利用项目已有记录或在允许目录内维护一份简短交接：目标与边界、当前可用版本、已验证证据、失败尝试、待决项和恢复入口。只读任务在回复里交接。不保证中断后自动恢复。
+- 总结时区分核心是否通过、可选工作完成多少、停止原因及剩余风险。预算到了但必需项未通过，交付部分结果，不能判为完成。

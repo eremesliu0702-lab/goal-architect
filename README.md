@@ -1,71 +1,46 @@
 # Goal Architect
 
-把一句模糊需求整理成 agent 可以直接执行、可以验证、知道边界和预计耗时的目标。
+给 Agent 一句还没想清楚的需求，拿到一份可以直接交给它做、也能判断它做没做对的任务说明。
 
-它适合在 Codex、Claude Code、OpenClaw 等 agent 开工前使用：先把“帮我优化一下”“做一个系统”“睡前跑个长任务”这类粗略想法，整理成目标结果、执行范围、验证方式、预计耗时、约束、非目标、完成条件和暂停条件都清楚的任务说明。默认面向 Codex 输出 `/goal`，也可以输出通用 Agent 执行版。
+比如你说“把项目修到能启动”，它会把“按原来的方式启动，打开首页，重启后仍可访问”写进验收条件。只跑通几个测试，不算修好了。
 
 <br>
 
 ## 安装
 
+首次安装（macOS / Linux，需 Git），在终端运行：
+
 ```bash
-git clone https://github.com/qianhe-ai/goal-architect.git ~/.codex/skills/goal-architect
+git clone https://github.com/qianhe-ai/goal-architect.git ~/.agents/skills/goal-architect
 ```
 
+如果之前用 Git 装过，在原安装目录运行 `git pull --ff-only` 即可。旧版装在 `~/.codex/skills/goal-architect` 的用户不需要再装一份。手动安装的旧版请先备份再替换。
+
+安装后就可以直接调用 `$goal-architect`。如果 Codex 没显示它，重启后再试。希望它在复杂任务中主动介入，可以选配下方的 [AGENTS.md 规则](#配合-agentsmd-使用)。
 
 <br>
 
 ## 为什么要用它
 
-给Agent派活，最普遍就2个问题：
+最让人头疼的返工，往往是 Agent 按照你的话全做完了，你才发现有件要紧的事没提。
 
-1）目标不明确，做出来的不对
+- 你让它找有市场的服务，拿到的是一堆低价商品链接，看不出有没有人真的买。
+- 你让它做日报系统，样例很漂亮，第二天再跑一遍，昨天的新闻又出现了。
+- 你想让它趁你睡觉多做一点，它把时间花在了你根本不需要的功能上。
 
-2）时间用不满，晚上8个小时，跑一会儿就结束了！
-
-<br>
-
-对于第一个问题，我们很容易说：
-
-- “帮我把这个项目修一下。”
-- “把这个 PPT 做得高级专业一点。”
-- “做一个每天自动追踪 AI 资讯的系统。”
-- “今晚睡觉规划一个尽可能长的任务，别几分钟就结束。”
-
-但 agent 真正需要的是一份更像“任务合同”的目标：要交付什么、怎么证明完成、哪些文件或系统不能碰、失败后怎么迭代、什么时候要停下来问人，以及这件事大概会跑多久。
-
-Goal Architect 的价值，就是把模糊想法先变成可执行目标，减少跑偏、早停、无意义扩展和高风险误操作。
-
-对于第二个问题，如果你希望晚上睡觉前布置一个可以一口气尽量跑得长一点的任务，它也会先判断核心任务自然会跑多久，再基于上下文和记忆倒推可加入的扩展任务池，把多出来的时间用于真实有价值的验证、样例、二轮打磨、文档和风险复查。
-
-它可以帮助你规划更清晰而长远的目标，充分利用好夜晚时间，大幅加速项目的推进速度。
+Goal Architect 帮你在开工前找出这些缺口。哪些是交付必需的，哪些只是可选建议，哪些必须由你决定，分开说清楚。
 
 <br>
 
 ## 它会怎么做
 
-- 先判断用户真正关心的结果，而不是只复述表面动作。
-- 把“高级、专业、完善、全面、稳定”等模糊词翻译成可检查证据。
-- 基于低风险缺口做合理默认假设，让 agent 可以继续推进。
-- 设计一轮更完整的执行范围：上下文读取、主体交付、验证、修正、文档和总结。
-- 给出预计耗时，例如“约 30 分钟-2 小时”或“约 3-6 小时”。
-- 如果用户给了期望时长，先保住核心交付，再倒推扩展任务池。
-- 说明额外时间应该花在哪里，例如多源收集、样例、测试、视觉 QA、文档、发布检查和二轮修正。
-- 明确边界、约束和非目标，避免 agent 顺手扩展到无关功能、生产系统、账号凭证或破坏性操作。
-- 输出多行可读的 `/goal` 或通用 Agent 执行版，方便直接复制给 Codex、Claude Code、OpenClaw 或其他 agent。
+1. 弄清楚你拿到成果后要用它做什么，找一个“看着完成了，实际用不了”的反例。
+2. 对照项目已有约定、参考成果和可用的专业 Skill，补上影响结论或使用的关键要求。
+3. 划分必须交付、必要保障和可选改进。时间紧时优先保住成果和验证。
+4. 写明怎么检查、什么算通过、拿什么证明。证据拿不到时，说明哪些结论还不能下。
+5. 明确时间、费用、权限与停止条件。执行方法由实际工作的 Agent 决定。
 
-最终结果通常包括：
-
-- 规划结果
-- 执行范围概览
-- 预计耗时
-- 可复制执行版 `/goal`
-- 验证方式
-- 约束、边界、非目标
-- 迭代策略
-- 完成条件
-- 暂停条件
-- 质量评估与风险
+只要方案时，它会先给你规划结果和预计耗时，再给可复制的任务说明。明确要求直接做时，它可以在内部完成这些判断，继续原任务。
 
 <br>
 
@@ -73,143 +48,109 @@ Goal Architect 的价值，就是把模糊想法先变成可执行目标，减�
 
 适合：
 
-- 开工前把一句模糊需求整理成正式 agent 目标。
-- 给 Codex 写 `/goal`，尤其是希望它一次性跑得更久、更完整时。
-- 规划软件开发、项目修复、资料调研、文档生成、PPT/PDF 优化、自动化流程、知识库整理等多步骤任务。
-- 睡前布置较长任务，希望知道预计耗时，并把额外时间用于有价值的验证和打磨。
-- 已经知道希望任务大概跑 2 小时、4 小时或一整晚，希望反向规划出更完整但不跑偏的执行范围。
-- 在公开发布、文件写入、自动化操作前，先明确边界和暂停条件。
+- 有初步想法，但不知道该提哪些要求，尤其是自己不熟悉的领域。
+- 需要把设计、开发、调研或自动化交给别人验收。
+- 想利用一个晚上推进项目，需要取舍范围、质量和时间。
+- 需要在公开发布、覆盖文件或使用付费服务前明确权限边界。
 
 不适合：
 
-- 一句话翻译、改写、总结。
-- 只需要跑一个简单命令的小事。
-- 已经有非常明确执行步骤和验收标准的任务。
-- 需要立即登录、支付、生产发布、删除数据或人工审批的任务。
-- 用户真正想让 agent 直接执行，而不是先帮他完善目标的场景。
+- 简单问答、翻译、改一句话，或已经有完整验收规范的日常操作。
+- 希望靠一个 Skill 保证后台运行、硬性限额、定时触发或自动恢复中断任务。
 
 <br>
 
 ## 怎么用
 
-在 Codex 里直接点名调用：
+**先规划：**
 
-```text
-用 $goal-architect 帮我把这个模糊需求完善成一个可以让 agent 一次性执行更久、更完整的目标：
-我想做一个每天自动追踪全球 AI 资讯的系统。
+> 用 $goal-architect 帮我把“做一个全球 AI 资讯日报”完善成可以直接交给 Codex 的目标。先不执行。
+
+**按预算做取舍：**
+
+> 用 $goal-architect 规划今晚的任务。最多 4 小时，先保证日报能重复运行，再根据结果决定值不值得扩充来源。只输出可复制执行版。
+
+**直接做：**
+
+> 用 $goal-architect 检查有没有漏掉关键要求，然后直接修好当前项目的启动问题。不要改系统配置。
+
+**交给其他 Agent：**
+
+> 用 $goal-architect 给 Claude Code 或 OpenClaw 写通用任务说明，不用斜杠命令。
+
+### 配合 AGENTS.md 使用
+
+不想每次都点名调用？可以把下面的规则加到 Codex 的 `AGENTS.md` 里。它告诉 Codex 什么时候优先用这个 Skill：简单的事直接做，复杂的事先补齐关键要求。你说“先给方案”，它就只做规划；你说“直接修好”，它就把验收要求用在实际修复里。
+
+**选一个位置即可：**
+
+- 所有项目都用：编辑 `~/.codex/AGENTS.md`。如果设置了 `CODEX_HOME`，用该目录下的 `AGENTS.md`。
+- 只在某个项目用：编辑该项目根目录下的 `AGENTS.md`。
+
+文件不存在就新建。已有内容请保留，**复制下方整段追加到末尾**；若已有类似规则，合并后再保存，避免冲突。无需把整份 `SKILL.md` 粘进去。
+
+```markdown
+## 任务目标与验收
+
+- 先判断用户要的是回答、方案还是实际交付。只问问题或只要方案时，不擅自执行；要求直接做时，别把计划当成果。简单明确的任务直接处理。
+- 复杂任务先看项目约定、现有成果和相关领域标准。若目标含糊、验收有重大缺口、需要权衡范围与预算，或要安排无人值守长任务，优先用 `$goal-architect` 补齐判断。直接执行时在内部使用，不强制输出目标书。
+- 区分用户明确要求与推断。低风险、可逆的缺口采用保守默认值；会改变用途、成本、授权或不可逆后果的取舍，说明影响并只问关键问题。工具能做不代表用户已授权。
+- 先保障核心结果和必要验证。只在原范围与预算内做有证据支持的改进；局部受阻时暂停该部分，继续不依赖它的安全工作。不为用满时间扩大范围。
+- 按用户实际使用方式验收，不用局部检查替代最终结果。交付时先给成果和证据，分清已验证、未验证和受阻项；不得靠降低标准宣称完成。
 ```
 
-也可以用于英文环境：
+**怎么确认生效？** 在目标项目里新开会话，试着问：
 
-```text
-Use $goal-architect to turn this rough request into a complete agent-ready goal:
-Fix this repository so it can run locally, add minimal tests, and explain what changed.
-```
+> 帮我规划一个每天自动生成日报的系统。先别动手，告诉我哪些要求容易漏掉、怎么验证，以及这次用了哪些项目规则和 Skill。
 
-如果你只想要可执行版本，可以直接说：
-
-```text
-用 $goal-architect，只输出可复制执行版。
-```
-
-如果你希望按时间倒推，可以这样说：
-
-```text
-用 $goal-architect，按 6-8 小时倒推规划这个目标：
-我想让 agent 帮我把这个开源 skill 打磨到可以公开宣传和下载使用。
-```
-
-如果目标环境不是 Codex，可以要求输出通用版本：
-
-```text
-用 $goal-architect，把下面需求整理成 Claude Code / OpenClaw 可直接复制的通用 Agent 执行版，不使用 /goal：
-我想让 agent 检查这个仓库、完善文档、补充验证，并给出最终交付说明。
-```
+如果没有读到新增规则，检查同一目录下是否有非空的 `AGENTS.override.md`。Codex 会优先读取它，而不会同时读取同目录的 `AGENTS.md`。这段配置只建议按需调用，不强制每次加载，也不会开启持续模式或增加权限。详见 [Codex 官方配置说明](https://learn.chatgpt.com/docs/agent-configuration/agents-md)。
 
 <br>
 
 ## 示例
 
-- `examples/ai-news-automation.md`：把“睡前做一个 AI 资讯系统，希望 agent 跑 6 小时”整理成带核心交付、扩展任务池、公开信源、样例日报、验证方式和预计耗时的目标。
-- `examples/presentation-polish.md`：把“优化 PPT/PDF”整理成逐页排版、导出、渲染检查、二轮修正和交付说明目标。
-- `examples/project-repair.md`：把“项目跑不起来”整理成复现、定位、最小修复、启动验证、预计耗时和暂停条件。
-
-这些案例展示了从模糊输入到结构化 `/goal` 的转换方式，也可以作为你自己写目标时的参考模板。
+- [全球 AI 日报](examples/ai-news-automation.md)：6 小时内如何安排真实采集、重复运行检查和可选扩源。
+- [市场调研](examples/deep-research.md)：从“哪些项目赚钱”细化到比较三类服务，区分报价和成交证据。
+- [横版 PDF](examples/presentation-polish.md)：把“更专业”落到成品逐页检查和问题复查。
+- [项目启动修复](examples/project-repair.md)：为什么构建通过不能代替真实启动。
 
 <br>
 
 ## 内置规则
 
-- 用户想要的结果优先，评分、边界和风险后置。
-- 默认使用中文；只有用户要求或目标环境需要时才补英文版本。
-- `/goal` 命令前缀保持不变，不改成中文命令。
-- 面向 Claude Code、OpenClaw、OpenCode 或通用 agent 时，可以输出不依赖 `/goal` 的“目标 / 验证 / 预计耗时 / 约束 / 边界 / 非目标 / 迭代策略 / 完成条件 / 暂停条件”格式。
-- 低风险信息缺口可以合理假设并继续推进。
-- 高风险缺口必须暂停或明确写进暂停条件。
-- 不执行生成出来的目标，除非用户明确要求继续执行。
-- 不默认使用难读的长代码框承载完整目标，优先使用多行普通 Markdown。
-- 预计耗时只给时间范围，不给“短任务/标准任务/深度任务”这类名称标签。
-- 如果用户给了期望任务时长，会先判断自然耗时，再倒推核心交付和扩展任务池。
-- 额外时间只能用于有价值的验证、样例、测试、文档、二轮修正和交付说明。
-- 不为了“跑久一点”做无关搜索、无关重构或重复失败尝试。
-- 每个多步骤目标都应包含验证、约束、边界、非目标、迭代策略、完成条件和暂停条件。
+- 明确要求优先。推断必须与用户原话区分，建议不能自动变成新需求。
+- 优先采用项目已有标准，尽量不让用户重复说明。只追问会影响重要决策的问题。
+- 每项必要结果都要有通过信号，不以执行步骤、耗时或自评分代替验收。
+- 用时间范围估计工作量，不给任务贴长短标签。估算不等于承诺。
+- “最多 4 小时”和“尽量用足 4 小时”分开处理。没有明确收益就提前交付。
+- 新证据可以调整优先级，不可擅自改目标。局部受阻时继续处理独立部分。
+- 长任务按需保存已有成果和恢复入口；只读任务在回复里交接。
+- 规划结果优先，可复制指令使用多行普通文本，边界和风险写入指令，不只放在解释里。
 
 <br>
 
 ## 安全与边界
 
-Goal Architect 只负责设计目标，不自动执行目标本身。
+只要求规划时，不会启动目标、修改项目或开启持续模式。明确要求执行时，仍以授权的目录、服务和操作为限。
 
-遇到以下风险时，生成的目标会要求暂停：
-
-- 账号登录、验证码、凭证、token 或密钥。
-- 付款、订阅、采购、计费或付费 API。
-- 生产数据、生产部署、线上数据库或不可逆操作。
-- 删除、覆盖、迁移重要文件或数据库。
-- 法律、医疗、金融、合规等高风险判断。
-- 版权不明的资料、图片、音视频或第三方内容。
-- 公开发布、对外发送、社交媒体发布等外部动作。
-- 用户意图、所有权、发布范围或预算不清。
-
-处理方案：
-
-- 低风险缺口：写明默认假设，继续生成可执行目标。
-- 中风险缺口：写入约束、边界或非目标。
-- 高风险缺口：写入暂停条件，要求用户确认后再执行。
-- 已知敏感信息：不写进公开 README、示例或目标草稿。
+涉及真实账号、隐私、付费、生产环境、不可逆修改或对外发布时，授权不清就暂停相关动作。不可把模拟验证说成真实接入，也不能因预算用完就把未通过的项目标为完成。
 
 <br>
 
 ## 环境与兼容
 
-前置条件：
-
-- 已安装支持 skills 的 Codex 环境。
-- 本地存在 `~/.codex/skills` 目录，或允许创建该目录。
-- 安装后可能需要重启 Codex 或刷新 skills 列表。
-
-兼容说明：
-
-- 主要面向 Codex skills 结构，默认生成 Codex `/goal`。
-- Claude Code 支持包含 `SKILL.md` 的自定义技能目录，因此本项目的主要说明结构可以被 Claude Code 读取和改造。
-- OpenClaw、OpenCode 和其他通用 agent 工作流的具体安装方式可能不同；遇到不支持 Codex `/goal` 命令的环境，可以要求本 skill 输出“通用 Agent 执行版”。
-- 本 skill 不依赖外部 API、账号登录、付费服务或本地数据库。
+- Codex 可使用 `/goal`，支持持续模式的客户端也可选 `/persistent`。生成指令本身不会启用模式。见 [Codex 长任务说明](https://learn.chatgpt.com/docs/long-running-work?surface=app)。
+- Claude Code、OpenClaw、OpenCode 等可使用普通文本目标；各工具的安装目录和支持能力可能不同。
+- 核心规划只需可读取 Markdown 的 Agent，无需额外 API 或后台服务。全局规则为可选配置，详见 [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md)。
+- 可选检查脚本需要 Python 3.8+。在 Skill 目录执行 `python3 scripts/audit_goal_rubric.py examples/*.md`。每份草稿写一条目标，验证、边界、完成条件、暂停条件各自与内容写在同一行。输出里的 `grade` 只代表字段覆盖率，不评价方案质量，也不验证成果。
 
 <br>
 
 ## English Summary
 
-Goal Architect is an agent skill that turns vague requests into clear, verifiable, and longer-running execution goals.
+Goal Architect turns a rough request into a brief an agent can act on. It highlights missing requirements, distinguishes essentials from optional work, and defines how to verify the result within time and permission limits.
 
-It helps Codex, Claude Code, OpenClaw, and other agents understand the expected outcome, evidence, boundaries, non-goals, runtime estimate, retry strategy, completion criteria, and pause conditions before starting the work.
-
-It is especially useful for project repair, research synthesis, document polishing, automation setup, and overnight task planning.
-
-Install:
-
-```bash
-git clone https://github.com/qianhe-ai/goal-architect.git ~/.codex/skills/goal-architect
-```
+Ask for a plan only, or explicitly request execution. Use a Codex goal command or plain text for another agent. The optional [AGENTS.md rules](#配合-agentsmd-使用) guide Codex on when to use the skill across projects or in a single repository. The skill does not start a background worker or guarantee runtime.
 
 <br>
 
